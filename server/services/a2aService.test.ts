@@ -97,6 +97,22 @@ describe('ApapA2AService', () => {
         expect(result).toMatchObject({ skillId, result: { uri } });
     });
 
+    test('trigger-agreement accepts a URI with only the trigger scope', async () => {
+        const triggerAgreement = jest.fn().mockResolvedValue({ response: 'ok' });
+        const limit = jest.fn().mockResolvedValue([{ id: 7 }]);
+        const uriDb = { select: () => ({ from: () => ({ where: () => ({ limit }) }) }) };
+        const service = new ApapA2AService({ triggerAgreement } as any);
+        const invocation = { skillId: 'trigger-agreement', input: { id: 'lesson:123', request: {} } };
+
+        await service.execute({ ...context(['apap:trigger:invoke']), db: uriDb as any }, invocation);
+        expect(triggerAgreement).toHaveBeenCalledWith(expect.anything(), 7, {});
+
+        limit.mockResolvedValue([]);
+        await expect(service.execute({ ...context(['apap:trigger:invoke']), db: uriDb as any }, invocation))
+            .rejects.toMatchObject({ code: 'AGREEMENT_NOT_FOUND' });
+        expect(triggerAgreement).toHaveBeenCalledTimes(1);
+    });
+
     test('maps trigger input without losing the request payload', async () => {
         const triggerAgreement = jest.fn().mockResolvedValue({ response: 'ok' });
         const service = new ApapA2AService({ triggerAgreement } as any);
